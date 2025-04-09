@@ -1,5 +1,6 @@
 import streamlit as st
 from streamlit.errors import StreamlitAPIException
+from streamlit.runtime.scriptrunner_utils.script_run_context import get_script_run_ctx
 
 
 class DynamicFilters:
@@ -82,7 +83,7 @@ class DynamicFilters:
                 filtered_df = filtered_df[filtered_df[key].isin(values)]
         return filtered_df
 
-    def display_filters(self, location=None, num_columns=0, gap="small"):
+    def display_filters(self, location=None, num_columns=0, gap="small", rerun_scope = 'auto'):
         """
         Renders dynamic multiselect filters for user selection.
 
@@ -110,6 +111,12 @@ class DynamicFilters:
             - 'medium': Moderate gap between columns.
             - 'large': Maximum gap between columns.
             Default is 'small'.
+
+        rerun_scope : str, optional
+            Species whether the filter should call a global or fragment rerun. Accepted values are:
+            - 'app': Reruns the entire app
+            - 'fragment': Reruns just the fragment
+            - 'auto' : Reruns fragment if possible. Otherwise, reruns the entire app
 
         Behavior:
         ---------
@@ -155,6 +162,9 @@ class DynamicFilters:
             raise StreamlitAPIException(
                 "gap must be either 'small', 'medium' or 'large'"
             )
+        if rerun_scope not in ['app', 'fragment', 'auto']:
+            raise StreamlitAPIException("`rerun_scope must be either 'app', 'fragment' or 'auto'")
+
 
         filters_changed = False
 
@@ -213,7 +223,9 @@ class DynamicFilters:
                 filters_changed = True
 
         if filters_changed:
-            st.rerun()
+            if rerun_scope == 'auto':
+                rerun_scope = 'fragment' if get_script_run_ctx().current_fragment_id else 'app'
+            st.rerun(scope = rerun_scope)
 
     def display_df(self, **kwargs):
         """Renders the filtered dataframe in the main area."""
@@ -265,7 +277,7 @@ class DynamicFiltersHierarchical(DynamicFilters):
                 filtered_df = filtered_df[filtered_df[key].isin(values)]
         return filtered_df
 
-    def display_filters(self, location=None, num_columns=0, gap="small"):
+    def display_filters(self, location=None, num_columns=0, gap="small", rerun_scope = 'auto' ):
         """
         Renders dynamic multiselect filters for user selection.
 
@@ -293,6 +305,12 @@ class DynamicFiltersHierarchical(DynamicFilters):
             - 'medium': Moderate gap between columns.
             - 'large': Maximum gap between columns.
             Default is 'small'.
+
+        rerun_scope : str, optional
+            Species whether the filter should call a global or fragment rerun. Accepted values are:
+            - 'app': Reruns the entire app
+            - 'fragment': Reruns just the fragment
+            - 'auto' : Reruns fragment if possible. Otherwise, reruns the entire app
 
         Behavior:
         ---------
@@ -338,6 +356,9 @@ class DynamicFiltersHierarchical(DynamicFilters):
             raise StreamlitAPIException(
                 "gap must be either 'small', 'medium' or 'large'"
             )
+        if rerun_scope not in ['app', 'fragment', 'auto']:
+            raise StreamlitAPIException("`rerun_scope must be either 'app', 'fragment' or 'auto'")
+
 
         filters_changed = False
 
@@ -398,7 +419,9 @@ class DynamicFiltersHierarchical(DynamicFilters):
                 filters_changed = True
 
         if filters_changed:
-            st.rerun()
+            if rerun_scope == 'auto':
+                rerun_scope = 'fragment' if get_script_run_ctx().current_fragment_id else 'app'
+            st.rerun(scope = rerun_scope)
 
     def display_df(self, **kwargs):
         """Renders the filtered dataframe in the main area."""
